@@ -79,9 +79,9 @@ public class JsonTodoRepositoryTests
             var repo = new JsonTodoRepository(path);
             var expected = new[]
             {
-                new TodoItem(Guid.NewGuid(), "Buy milk", new DateTimeOffset(2026, 8, 5, 9, 30, 0, TimeSpan.Zero), null),
+                new TodoItem(1, "Buy milk", new DateTimeOffset(2026, 8, 5, 9, 30, 0, TimeSpan.Zero), null),
                 new TodoItem(
-                    Guid.NewGuid(),
+                    2,
                     "Call dentist",
                     new DateTimeOffset(2026, 8, 5, 10, 0, 0, TimeSpan.Zero),
                     new DateTimeOffset(2026, 8, 5, 11, 0, 0, TimeSpan.Zero)),
@@ -99,6 +99,11 @@ public class JsonTodoRepositoryTests
                     Assert.Equal("+00:00", completedAt.ToString("zzz"), ignoreCase: true);
                 }
             });
+            // int contract: ids serialize as JSON numbers, never as strings.
+            var json = File.ReadAllText(path);
+            Assert.Contains("\"id\": 1", json);
+            Assert.Contains("\"id\": 2", json);
+            Assert.DoesNotContain("\"id\": \"", json);
         }
         finally
         {
@@ -117,7 +122,7 @@ public class JsonTodoRepositoryTests
 
             repo.Save(new[]
             {
-                new TodoItem(Guid.NewGuid(), "Task", new DateTimeOffset(2026, 8, 5, 0, 0, 0, TimeSpan.Zero), null),
+                new TodoItem(1, "Task", new DateTimeOffset(2026, 8, 5, 0, 0, 0, TimeSpan.Zero), null),
             });
 
             Assert.True(File.Exists(path), "destination must exist after save");
@@ -138,7 +143,7 @@ public class JsonTodoRepositoryTests
         {
             repo.Save(new[]
             {
-                new TodoItem(Guid.NewGuid(), "Default", new DateTimeOffset(2026, 8, 5, 0, 0, 0, TimeSpan.Zero), null),
+                new TodoItem(1, "Default", new DateTimeOffset(2026, 8, 5, 0, 0, 0, TimeSpan.Zero), null),
             });
 
             Assert.True(File.Exists(defaultPath), "default repository must write to todos.json in the project folder");

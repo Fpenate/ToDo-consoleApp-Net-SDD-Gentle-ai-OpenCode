@@ -23,7 +23,8 @@ public sealed class TodoService : ITodoService
             throw new ArgumentException("Title must not be blank or whitespace.", nameof(title));
         }
 
-        var item = new TodoItem(Guid.NewGuid(), title, _clock.GetUtcNow(), null);
+        var nextId = _items.Count == 0 ? 1 : _items.Max(item => item.Id) + 1;
+        var item = new TodoItem(nextId, title, _clock.GetUtcNow(), null);
         _items.Add(item);
         _repository.Save(_items);
         return item;
@@ -39,7 +40,7 @@ public sealed class TodoService : ITodoService
             .OrderBy(item => item.CreatedAt)
             .ToList();
 
-    public CompleteOutcome Complete(Guid id)
+    public CompleteOutcome Complete(int id)
     {
         var item = _items.FirstOrDefault(candidate => candidate.Id == id);
         if (item is null)

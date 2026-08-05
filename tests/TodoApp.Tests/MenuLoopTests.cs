@@ -54,48 +54,44 @@ public class MenuTests
     [Fact]
     public void Run_AddListCompleteExit_EndToEnd()
     {
-        var seededId = Guid.NewGuid();
-        var seededIdPrefix = seededId.ToString("N")[..8];
-        var seed = new TodoItem(seededId, "Existing task", FixedNow.AddMinutes(-1), null);
-        var (loop, output) = CreateLoop($"1\nBuy milk\n2\n4\n{seededId}\n3\n0\n", seed);
+        // Seed has int id 1; "Buy milk" is added at runtime and gets id 2 (max+1).
+        var seed = new TodoItem(1, "Existing task", FixedNow.AddMinutes(-1), null);
+        var (loop, output) = CreateLoop("1\nBuy milk\n2\n4\n1\n3\n0\n", seed);
 
         loop.Run();
 
         var text = output.ToString();
         Assert.Contains("Added: Buy milk", text);
-        Assert.Contains($"[ ] {seededIdPrefix} Existing task", text);
-        // "Buy milk" gets a runtime-generated Id, so assert the shape: [ ] + 8-hex prefix + title.
-        Assert.Matches(@"\[ \] [0-9a-f]{8} Buy milk", text);
-        Assert.Contains($"[x] {seededIdPrefix} Existing task", text);
+        Assert.Contains("[ ] 1 Existing task", text);
+        // "Buy milk" gets the auto-incremented id 2 — exact, not a shape match.
+        Assert.Contains("[ ] 2 Buy milk", text);
+        Assert.Contains("[x] 1 Existing task", text);
         Assert.DoesNotContain("Invalid option.", text);
+        Assert.DoesNotContain("Invalid task Id.", text);
     }
 
     [Fact]
-    public void Run_ListPending_ShowsIdPrefix()
+    public void Run_ListPending_ShowsIntId()
     {
-        var id = Guid.NewGuid();
-        var idPrefix = id.ToString("N")[..8];
-        var seed = new TodoItem(id, "Buy milk", FixedNow, null);
+        var seed = new TodoItem(1, "Buy milk", FixedNow, null);
         var (loop, output) = CreateLoop("2\n0\n", seed);
 
         loop.Run();
 
         var text = output.ToString();
-        Assert.Contains($"[ ] {idPrefix} Buy milk", text);
+        Assert.Contains("[ ] 1 Buy milk", text);
     }
 
     [Fact]
-    public void Run_ListCompleted_ShowsIdPrefix()
+    public void Run_ListCompleted_ShowsIntId()
     {
-        var id = Guid.NewGuid();
-        var idPrefix = id.ToString("N")[..8];
-        var seed = new TodoItem(id, "Buy milk", FixedNow, FixedNow.AddMinutes(1));
+        var seed = new TodoItem(1, "Buy milk", FixedNow, FixedNow.AddMinutes(1));
         var (loop, output) = CreateLoop("3\n0\n", seed);
 
         loop.Run();
 
         var text = output.ToString();
-        Assert.Contains($"[x] {idPrefix} Buy milk", text);
+        Assert.Contains("[x] 1 Buy milk", text);
     }
 
     [Fact]
@@ -113,8 +109,8 @@ public class MenuTests
     [Fact]
     public void Run_InvalidTaskId_ShowsErrorAndReprompts()
     {
-        var unknownId = Guid.NewGuid();
-        var (loop, output) = CreateLoop($"4\nnot-a-guid\n{unknownId}\n0\n");
+        // "abc" is not an int -> Invalid task Id. + re-prompt; 999 is a valid int but unknown -> Task not found.
+        var (loop, output) = CreateLoop("4\nabc\n999\n0\n");
 
         loop.Run();
 

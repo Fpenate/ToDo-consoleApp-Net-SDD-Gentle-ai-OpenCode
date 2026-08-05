@@ -1,4 +1,5 @@
 bin/
 obj/
 todos.json
+todos.json.corrupt-*
 .vs/

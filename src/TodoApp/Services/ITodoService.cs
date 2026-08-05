@@ -14,5 +14,5 @@ public interface ITodoService
     TodoItem Add(string title);
     IReadOnlyList<TodoItem> ListPending();
     IReadOnlyList<TodoItem> ListCompleted();
-    CompleteOutcome Complete(Guid id);
+    CompleteOutcome Complete(int id);
 }

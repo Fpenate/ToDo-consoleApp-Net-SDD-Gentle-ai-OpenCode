@@ -16,7 +16,7 @@ public class TodoServiceTests
 
         var task = service.Add("Buy milk");
 
-        Assert.NotEqual(Guid.Empty, task.Id);
+        Assert.Equal(1, task.Id);
         Assert.Equal("Buy milk", task.Title);
         Assert.Equal(FixedUtc, task.CreatedAt);
         Assert.Equal(TimeSpan.Zero, task.CreatedAt.Offset);
@@ -25,6 +25,41 @@ public class TodoServiceTests
         Assert.Equal(1, repo.SaveCount);
         Assert.Single(repo.Items);
         Assert.Equal(task.Id, repo.Items[0].Id);
+    }
+
+    [Fact]
+    public void Add_FirstTask_GetsId1()
+    {
+        var (service, repo) = CreateService();
+
+        var first = service.Add("First");
+
+        Assert.Equal(1, first.Id);
+        Assert.Equal(1, repo.Items[0].Id);
+    }
+
+    [Fact]
+    public void Add_SecondTask_GetsId2()
+    {
+        var (service, _) = CreateService();
+
+        service.Add("First");
+        var second = service.Add("Second");
+
+        Assert.Equal(2, second.Id);
+    }
+
+    [Fact]
+    public void Add_EmptyRepository_FirstTaskGetsId1()
+    {
+        // Empty loaded list must not crash Max() and must fall back to 1 (design AD-7).
+        var (service, repo) = CreateService(Array.Empty<TodoItem>());
+
+        var task = service.Add("Only");
+
+        Assert.Equal(1, task.Id);
+        Assert.Single(repo.Items);
+        Assert.Equal(1, repo.Items[0].Id);
     }
 
     [Theory]
@@ -46,10 +81,10 @@ public class TodoServiceTests
     public void ListPending_OnlyPending_OrderedByCreatedAt()
     {
         var (service, _) = CreateService(
-            new TodoItem(Guid.NewGuid(), "Pending A", FixedUtc.AddHours(1), null),
-            new TodoItem(Guid.NewGuid(), "Completed B", FixedUtc.AddHours(2), FixedUtc.AddHours(3)),
-            new TodoItem(Guid.NewGuid(), "Pending C", FixedUtc, null),
-            new TodoItem(Guid.NewGuid(), "Pending D", FixedUtc.AddHours(4), null));
+            new TodoItem(1, "Pending A", FixedUtc.AddHours(1), null),
+            new TodoItem(2, "Completed B", FixedUtc.AddHours(2), FixedUtc.AddHours(3)),
+            new TodoItem(3, "Pending C", FixedUtc, null),
+            new TodoItem(4, "Pending D", FixedUtc.AddHours(4), null));
 
         var pending = service.ListPending();
 
@@ -63,8 +98,8 @@ public class TodoServiceTests
     public void ListPending_None_ReturnsEmpty()
     {
         var (service, _) = CreateService(
-            new TodoItem(Guid.NewGuid(), "Done 1", FixedUtc, FixedUtc.AddMinutes(5)),
-            new TodoItem(Guid.NewGuid(), "Done 2", FixedUtc.AddHours(1), FixedUtc.AddHours(2)));
+            new TodoItem(1, "Done 1", FixedUtc, FixedUtc.AddMinutes(5)),
+            new TodoItem(2, "Done 2", FixedUtc.AddHours(1), FixedUtc.AddHours(2)));
 
         var pending = service.ListPending();
 
@@ -75,10 +110,10 @@ public class TodoServiceTests
     public void ListCompleted_OnlyCompleted_OrderedByCreatedAt()
     {
         var (service, _) = CreateService(
-            new TodoItem(Guid.NewGuid(), "Pending A", FixedUtc, null),
-            new TodoItem(Guid.NewGuid(), "Completed B", FixedUtc.AddHours(2), FixedUtc.AddHours(3)),
-            new TodoItem(Guid.NewGuid(), "Completed C", FixedUtc.AddHours(1), FixedUtc.AddHours(4)),
-            new TodoItem(Guid.NewGuid(), "Pending D", FixedUtc.AddHours(5), null));
+            new TodoItem(1, "Pending A", FixedUtc, null),
+            new TodoItem(2, "Completed B", FixedUtc.AddHours(2), FixedUtc.AddHours(3)),
+            new TodoItem(3, "Completed C", FixedUtc.AddHours(1), FixedUtc.AddHours(4)),
+            new TodoItem(4, "Pending D", FixedUtc.AddHours(5), null));
 
         var completed = service.ListCompleted();
 
@@ -92,8 +127,8 @@ public class TodoServiceTests
     public void ListCompleted_None_ReturnsEmpty()
     {
         var (service, _) = CreateService(
-            new TodoItem(Guid.NewGuid(), "Open 1", FixedUtc, null),
-            new TodoItem(Guid.NewGuid(), "Open 2", FixedUtc.AddHours(1), null));
+            new TodoItem(1, "Open 1", FixedUtc, null),
+            new TodoItem(2, "Open 2", FixedUtc.AddHours(1), null));
 
         var completed = service.ListCompleted();
 
@@ -101,11 +136,11 @@ public class TodoServiceTests
     }
 
     [Fact]
-    public void Complete_UnknownId_ReturnsNotFound()
+    public void Complete_UnknownIntId_ReturnsNotFound()
     {
         var (service, repo) = CreateService();
 
-        var outcome = service.Complete(Guid.NewGuid());
+        var outcome = service.Complete(999);
 
         Assert.Equal(CompleteOutcome.NotFound, outcome);
         Assert.Equal(0, repo.SaveCount);
@@ -117,9 +152,9 @@ public class TodoServiceTests
     {
         var completedAt = FixedUtc.AddHours(3);
         var (service, repo) = CreateService(
-            new TodoItem(Guid.NewGuid(), "Done", FixedUtc, completedAt));
+            new TodoItem(1, "Done", FixedUtc, completedAt));
 
-        var outcome = service.Complete(repo.Items[0].Id);
+        var outcome = service.Complete(1);
 
         Assert.Equal(CompleteOutcome.AlreadyCompleted, outcome);
         Assert.Equal(completedAt, repo.Items[0].CompletedAt);
@@ -130,16 +165,15 @@ public class TodoServiceTests
     public void Complete_Pending_SetsUtcCompletedAtAndPersists()
     {
         var (service, repo) = CreateService(
-            new TodoItem(Guid.NewGuid(), "Do it", FixedUtc, null));
+            new TodoItem(1, "Do it", FixedUtc, null));
 
-        var id = repo.Items[0].Id;
-        var outcome = service.Complete(id);
+        var outcome = service.Complete(1);
 
         Assert.Equal(CompleteOutcome.Completed, outcome);
         Assert.Equal(FixedUtc, repo.Items[0].CompletedAt);
         Assert.Equal(TimeSpan.Zero, repo.Items[0].CompletedAt!.Value.Offset);
         Assert.Equal(1, repo.SaveCount);
-        Assert.Contains(service.ListCompleted(), t => t.Id == id);
+        Assert.Contains(service.ListCompleted(), t => t.Id == 1);
     }
 
     private static (TodoService Service, FakeTodoRepository Repo) CreateService(

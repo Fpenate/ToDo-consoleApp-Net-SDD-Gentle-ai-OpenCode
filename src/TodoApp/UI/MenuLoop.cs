@@ -78,7 +78,7 @@ public sealed class MenuLoop
 
         foreach (var item in pending)
         {
-            _output.WriteLine($"[ ] {ShortId(item.Id)} {item.Title}");
+            _output.WriteLine($"[ ] {item.Id} {item.Title}");
         }
     }
 
@@ -93,11 +93,9 @@ public sealed class MenuLoop
 
         foreach (var item in completed)
         {
-            _output.WriteLine($"[x] {ShortId(item.Id)} {item.Title}");
+            _output.WriteLine($"[x] {item.Id} {item.Title}");
         }
     }
-
-    private static string ShortId(Guid id) => id.ToString("N")[..8];
 
     private void CompleteTask()
     {
@@ -110,7 +108,7 @@ public sealed class MenuLoop
                 return;
             }
 
-            if (!Guid.TryParse(line, out var id))
+            if (!int.TryParse(line, out var id))
             {
                 _output.WriteLine("Invalid task Id.");
                 continue;
