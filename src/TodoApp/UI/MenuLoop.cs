@@ -78,7 +78,7 @@ public sealed class MenuLoop
 
         foreach (var item in pending)
         {
-            _output.WriteLine($"[ ] {item.Title}");
+            _output.WriteLine($"[ ] {ShortId(item.Id)} {item.Title}");
         }
     }
 
@@ -93,9 +93,11 @@ public sealed class MenuLoop
 
         foreach (var item in completed)
         {
-            _output.WriteLine($"[x] {item.Title}");
+            _output.WriteLine($"[x] {ShortId(item.Id)} {item.Title}");
         }
     }
+
+    private static string ShortId(Guid id) => id.ToString("N")[..8];
 
     private void CompleteTask()
     {

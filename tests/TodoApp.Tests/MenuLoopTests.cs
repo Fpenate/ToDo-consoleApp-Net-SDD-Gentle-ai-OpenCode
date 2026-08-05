@@ -55,6 +55,7 @@ public class MenuTests
     public void Run_AddListCompleteExit_EndToEnd()
     {
         var seededId = Guid.NewGuid();
+        var seededIdPrefix = seededId.ToString("N")[..8];
         var seed = new TodoItem(seededId, "Existing task", FixedNow.AddMinutes(-1), null);
         var (loop, output) = CreateLoop($"1\nBuy milk\n2\n4\n{seededId}\n3\n0\n", seed);
 
@@ -62,10 +63,39 @@ public class MenuTests
 
         var text = output.ToString();
         Assert.Contains("Added: Buy milk", text);
-        Assert.Contains("[ ] Existing task", text);
-        Assert.Contains("[ ] Buy milk", text);
-        Assert.Contains("[x] Existing task", text);
+        Assert.Contains($"[ ] {seededIdPrefix} Existing task", text);
+        // "Buy milk" gets a runtime-generated Id, so assert the shape: [ ] + 8-hex prefix + title.
+        Assert.Matches(@"\[ \] [0-9a-f]{8} Buy milk", text);
+        Assert.Contains($"[x] {seededIdPrefix} Existing task", text);
         Assert.DoesNotContain("Invalid option.", text);
+    }
+
+    [Fact]
+    public void Run_ListPending_ShowsIdPrefix()
+    {
+        var id = Guid.NewGuid();
+        var idPrefix = id.ToString("N")[..8];
+        var seed = new TodoItem(id, "Buy milk", FixedNow, null);
+        var (loop, output) = CreateLoop("2\n0\n", seed);
+
+        loop.Run();
+
+        var text = output.ToString();
+        Assert.Contains($"[ ] {idPrefix} Buy milk", text);
+    }
+
+    [Fact]
+    public void Run_ListCompleted_ShowsIdPrefix()
+    {
+        var id = Guid.NewGuid();
+        var idPrefix = id.ToString("N")[..8];
+        var seed = new TodoItem(id, "Buy milk", FixedNow, FixedNow.AddMinutes(1));
+        var (loop, output) = CreateLoop("3\n0\n", seed);
+
+        loop.Run();
+
+        var text = output.ToString();
+        Assert.Contains($"[x] {idPrefix} Buy milk", text);
     }
 
     [Fact]
