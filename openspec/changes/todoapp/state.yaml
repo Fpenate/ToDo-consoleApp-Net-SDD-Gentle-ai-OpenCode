@@ -1,0 +1,17 @@
+# DAG state for change: todoapp (maintained by orchestrator; updated per phase)
+schema: spec-driven
+change: todoapp
+status: active
+phases:
+  exploration: done
+  proposal: done
+  spec: pending
+  design: pending
+  tasks: pending
+  apply: pending
+  verify: pending
+  archive: pending
+delivery:
+  strategy: auto-chain
+  review_budget: 400
+  line_forecast: "~350-500 authored lines; chained PR slices (repo -> service -> UI) planned in sdd-tasks"
