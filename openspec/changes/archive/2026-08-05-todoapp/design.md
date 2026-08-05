@@ -14,11 +14,12 @@ Greenfield .NET 10 solution: `TodoApp.sln` binding `src/TodoApp` (Exe, net10.0) 
 | 4 | Menu option count | 6 features (proposal) | Exactly 5: 1 Add, 2 List pending, 3 List completed, 4 Complete, 0 Exit | Proposal's "features 1–6" is a stale exploration count; the spec (authoritative) fixes 5 options. Exit = 0 (not 5) so no option reads as a hidden feature |
 | 5 | Timestamp type | `DateTime`; `DateTimeOffset` | `DateTimeOffset` (UTC via `TimeProvider.GetUtcNow()`) | Carries offset ⇒ unambiguous across STJ round-trips; `DateTime.Kind` degrades to Unspecified and invites local/UTC confusion |
 | 6 | Model mutability | mutable class; record | Immutable positional `record` + `[JsonIgnore]` computed `IsCompleted` | STJ round-trips positional records via primary constructor; computed property never persisted ⇒ `CompletedAt` stays the single source of truth; `with`-expressions fit TDD purity |
+| 7 | Task Id type | Guid; int auto-increment | `int` auto-increment (1, 2, 3…) | Single-user, single local JSON file, no delete feature → Guid's merge-safety and no-max-tracking advantages don't apply; int makes the menu UX natural (list shows `1. Buy milk`, complete by typing `1`) and eliminates prefix-completion complexity entirely. **Documented gotcha**: `max(Id)+1` can collide if the user hand-edits `todos.json` with a higher/lower id or a future delete feature reuses ids — acceptable for this app. Next-id strategy: `max(Id)+1` computed on load (empty list → 1). Old Guid-id `todos.json` files fail int parsing → the tolerant-load quarantine policy (AD-1) handles them: backup `todos.json.corrupt-{ts}-{Guid:N8}` + start empty. Spec says "unique Id" without type — no spec change needed |
 
 ## Data Model & JSON Format
 
 ```csharp
-public sealed record TodoItem(Guid Id, string Title, DateTimeOffset CreatedAt, DateTimeOffset? CompletedAt)
+public sealed record TodoItem(int Id, string Title, DateTimeOffset CreatedAt, DateTimeOffset? CompletedAt)
 {
     [JsonIgnore] public bool IsCompleted => CompletedAt is not null;
 }
@@ -26,7 +27,7 @@ public sealed record TodoItem(Guid Id, string Title, DateTimeOffset CreatedAt, D
 
 ```json
 {
-  "id": "3f2c11d0-…",
+  "id": 1,
   "title": "Buy milk",
   "createdAt": "2026-08-05T14:00:00.0000000+00:00",
   "completedAt": null
@@ -57,7 +58,7 @@ public interface ITodoService
     TodoItem Add(string title);                 // ArgumentException on blank/whitespace
     IReadOnlyList<TodoItem> ListPending();      // CreatedAt ascending
     IReadOnlyList<TodoItem> ListCompleted();    // CreatedAt ascending
-    CompleteOutcome Complete(Guid id);          // AlreadyCompleted: no-op, no re-save
+    CompleteOutcome Complete(int id);           // AlreadyCompleted: no-op, no re-save
 }
 ```
 
@@ -77,13 +78,13 @@ Add:
 
 ```
 menu "1" + title → Add(title) → validate (blank ⇒ ArgumentException)
-→ new TodoItem(Guid.NewGuid(), title, clock.GetUtcNow(), null) → Save → atomic write
+→ nextId = max(Id)+1 (empty → 1) → new TodoItem(nextId, title, clock.GetUtcNow(), null) → Save → atomic write
 ```
 
 Complete:
 
 ```
-menu "4" + id → Complete(id) → not found ⇒ NotFound | CompletedAt set ⇒ AlreadyCompleted
+menu "4" + number → Complete(number) → not found ⇒ NotFound | CompletedAt set ⇒ AlreadyCompleted
 → else CompletedAt = clock.GetUtcNow() → Save → atomic write
 ```
 

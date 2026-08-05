@@ -1,0 +1,27 @@
+# DAG state for change: todoapp (maintained by orchestrator; updated per phase)
+schema: spec-driven
+change: todoapp
+status: archived
+phases:
+  exploration: done
+  proposal: done
+  spec: done
+  design: done
+  tasks: done
+  apply: done
+  verify: done
+  archive: done
+  archived_on: 2026-08-05
+  archived_to: openspec/changes/archive/2026-08-05-todoapp
+apply_progress:
+  slice_0_baseline_scaffold: done
+  slice_1_repository_model: done
+  slice_2_service: done
+  slice_3_ui_wiring: done
+  slice_4_show_ids: superseded
+  slice_5_int_id_revision: done
+delivery:
+  strategy: auto-chain
+  review_budget: 400
+  line_forecast: "~350-500 authored lines; chained PR slices (repo -> service -> UI) planned in sdd-tasks"
+  chain_strategy: stacked-to-main

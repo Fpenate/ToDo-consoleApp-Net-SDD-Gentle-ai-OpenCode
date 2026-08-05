@@ -8,7 +8,7 @@ Directory is EMPTY (no code, no git). Build the full menu-driven ToDoApp (featur
 
 ### In Scope — first slice is the FULL product
 - `TodoApp.sln` + `src/TodoApp` (Exe, net10.0) + `tests/TodoApp.Tests` (xUnit)
-- `TodoItem`: Guid Id, Title, CreatedAt (UTC), CompletedAt? (source of truth), computed IsCompleted
+- `TodoItem`: int Id (auto-increment 1,2,3…), Title, CreatedAt (UTC), CompletedAt? (source of truth), computed IsCompleted
 - `TodoService` over `ITodoRepository`: add / list pending / list completed / complete (idempotent)
 - `JsonTodoRepository`: single `todos.json`, System.Text.Json, atomic write (tmp + `File.Move` overwrite), injectable path, tolerant load
 - Menu loop: injectable TextReader/TextWriter; invalid input re-prompts
@@ -62,7 +62,7 @@ Missing/empty/corrupt file; blank title; invalid input; complete unknown/already
 
 ## Product Tradeoffs
 
-Single file + atomic rename (chosen) vs per-task files; plain menu (zero deps) vs Spectre.Console; Guid id vs int counter.
+Single file + atomic rename (chosen) vs per-task files; plain menu (zero deps) vs Spectre.Console; int auto-increment id (chosen) vs Guid.
 
 ## Rollback Plan
 
@@ -74,7 +74,7 @@ SDK 10.0.110; template packages only (xUnit 2.9.3, Test.Sdk 17.14.1, runner 3.1.
 
 ## Success Criteria
 
-- [ ] `dotnet build` + `dotnet test` pass
-- [ ] All 6 features work end-to-end via the menu
-- [ ] Corrupt file → backup created, warning logged, app starts fresh
-- [ ] `todos.json` never committed; no `.tmp` residue after writes
+- [x] `dotnet build` + `dotnet test` pass — verified: build 0 warnings/0 errors, tests 28/28 (verify-report)
+- [x] All features work end-to-end via the menu — verified: 5 menu options (1/2/3/4/0) exercised end-to-end; proposal "features 1–6" was a stale exploration count resolved by design AD-4
+- [x] Corrupt file → backup created, warning logged, app starts fresh — verified: quarantine test + smoke (old Guid-id file quarantined to `todos.json.corrupt-*`)
+- [x] `todos.json` never committed; no `.tmp` residue after writes — verified: `.gitignore` line 3, 0 `*.tmp` residue
